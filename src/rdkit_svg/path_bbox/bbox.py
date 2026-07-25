@@ -4,13 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, TypeAlias, TypeGuard
 
-from .constants import (
-    SPLIT_COUNTS,
-    SPLIT_PATTERN,
-    SUBCOMMAND_PATTERN,
-    VALID_COMMANDS,
-    ValidCommand,
-)
+from .constants import SPLIT_COUNTS, SPLIT_PATTERN, SUBCOMMAND_PATTERN, VALID_COMMANDS, ValidCommand
 from .math import arc_bbox, cubic_bezier_bbox, quadratic_bezier_bbox
 
 if TYPE_CHECKING:
@@ -48,9 +42,7 @@ def _split_in_subcommands(d: str) -> list[tuple[ValidCommand, bool, str]]:
     if not subcommands_with_data:
         raise ValueError("No subcommands found in path data")
 
-    subcommands_with_info = [
-        (x.upper(), x.islower(), y) for x, y in subcommands_with_data
-    ]
+    subcommands_with_info = [(x.upper(), x.islower(), y) for x, y in subcommands_with_data]
 
     if not _check_subcommands(subcommands_with_info):
         raise ValueError("Invalid subcommands found in path data")
@@ -116,7 +108,7 @@ def _parse_arc(
     )
 
 
-def _parse_quadratic_cubic(
+def _parse_quadratic_cubic(  # noqa: PLR0913,PLR0917
     command: ValidCommand,
     last_command: ValidCommand,
     is_rel: bool,
@@ -241,5 +233,5 @@ def get_segments_with_bbox(
     return final, get_bbox(all_bbox_points)
 
 
-# TODO: rewrite as classes and make bounding box calculation independent of
+# TODO(tihoph): rewrite as classes and make bounding box calculation independent of
 # parsing the path data

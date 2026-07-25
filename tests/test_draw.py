@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from IPython.core.display import SVG
 from rdkit import Chem
 from rdkit.Chem import Draw
 
@@ -31,8 +30,6 @@ def test_mol_to_svg(tmp_path: Path) -> None:
 def test_crop(tmp_path: Path) -> None:
     mol = Chem.MolFromSmiles("C1CCCCC1")
     img = Draw.MolsToGridImage([mol], useSVG=True)  # type: ignore[no-untyped-call]
-    if isinstance(img, SVG):
-        img = img.data
 
     file = tmp_path / "uncropped.svg"
     file.write_text(img)

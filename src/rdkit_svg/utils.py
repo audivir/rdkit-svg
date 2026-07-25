@@ -114,7 +114,7 @@ def validate_bounds(
 
 def find_bounds_for_obj(
     obj: ElemSpan,
-) -> tuple[None | tuple[ElemSpan, Box], Iterable[Point]]:
+) -> tuple[tuple[ElemSpan, Box] | None, Iterable[Point]]:
     """Find the bounds for an object."""
     maybe_bounds = obj.get_bounds()
     bounds = validate_bounds(maybe_bounds)

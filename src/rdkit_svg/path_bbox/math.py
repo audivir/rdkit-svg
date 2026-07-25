@@ -1,4 +1,3 @@
-# %%
 """Mathematical functions for the SVG path utilities."""
 
 # allow mathematical names, which would be invalid otherwise
@@ -9,8 +8,6 @@ import math
 import os
 from typing import TYPE_CHECKING, Any, ParamSpec, TypeVar
 
-import numba
-from numba import njit
 from numpy import nan
 
 if TYPE_CHECKING:
@@ -19,24 +16,42 @@ if TYPE_CHECKING:
 P = ParamSpec("P")
 R = TypeVar("R")
 
-# for easier access
-bool_ = numba.types.bool_
-f32 = numba.types.float32
-c64 = numba.types.complex64
-Tuple = numba.types.Tuple
 
-if not TYPE_CHECKING and os.environ.get("COVERAGE_DEBUG", "0") == "1":
+def dummy_njit(*args: Any, **kwargs: Any) -> Callable[[Callable[P, R]], Callable[P, R]]:
+    """Dummy decorator if numba is deactivated."""
+    del args, kwargs  # as it is just a debug tool, args and kwargs are not used
 
-    def njit(
-        *args: Any, **kwargs: Any
-    ) -> Callable[[Callable[P, R]], Callable[P, R]]:
-        """Dummy decorator if numba is deactivated."""
-        del args, kwargs  # as it is just a debug tool, args and kwargs are not used
+    def decorator(func: Callable[P, R]) -> Callable[P, R]:
+        return func
 
-        def decorator(func: Callable[P, R]) -> Callable[P, R]:
-            return func
+    return decorator
 
-        return decorator
+
+def dummy_type(*args: Any, **kwargs: Any) -> Callable[..., Any]:
+    """Dummy type if numba is deactivated."""
+    del args, kwargs  # as it is just a debug tool, args and kwargs are not used
+    return dummy_type
+
+
+numba_imported = False
+try:
+    import numba
+
+    numba_imported = True
+except ImportError:
+    pass
+
+if not TYPE_CHECKING and numba_imported and not os.environ.get("COVERAGE_DEBUG"):
+    from numba import njit
+
+    # for easier access
+    bool_ = numba.types.bool_
+    f32 = numba.types.float32
+    c64 = numba.types.complex64
+    Tuple = numba.types.Tuple
+else:
+    njit = dummy_njit
+    bool_ = f32 = c64 = Tuple = dummy_type
 
 
 @njit(f32(f32, f32, f32, f32))
@@ -48,12 +63,7 @@ def quadratic_bezier(t: float, P0: float, P1: float, P2: float) -> float:
 @njit(f32(f32, f32, f32, f32, f32))
 def cubic_bezier(t: float, P0: float, P1: float, P2: float, P3: float) -> float:
     """Evaluate the cubic Bezier curve at t."""
-    return (
-        (1 - t) ** 3 * P0
-        + 3 * (1 - t) ** 2 * t * P1
-        + 3 * (1 - t) * t**2 * P2
-        + t**3 * P3
-    )
+    return (1 - t) ** 3 * P0 + 3 * (1 - t) ** 2 * t * P1 + 3 * (1 - t) * t**2 * P2 + t**3 * P3
 
 
 @njit(f32(f32, f32, f32))
@@ -70,9 +80,7 @@ def solve_for_extreme(P0: float, P1: float, P2: float) -> float:
 
 
 @njit(Tuple([c64, c64])(c64, c64, c64))
-def quadratic_bezier_bbox(
-    P0: complex, P1: complex, P2: complex
-) -> tuple[complex, complex]:
+def quadratic_bezier_bbox(P0: complex, P1: complex, P2: complex) -> tuple[complex, complex]:
     """Get the bounding box of a quadratic Bezier curve.
 
     https://www.desmos.com/calculator/fsgcq11iqf
@@ -176,7 +184,7 @@ def cubic_bezier_bbox(
 
 
 @njit(Tuple([c64, c64])(c64, c64, c64, f32, bool_, bool_))
-def arc_bbox(
+def arc_bbox(  # noqa: PLR0913,PLR0917
     start: complex,
     end: complex,
     radii: complex,
@@ -191,14 +199,8 @@ def arc_bbox(
     phi = math.radians(x_axis_rotation)
 
     # Step 1: Compute (x1', y1')
-    x1p = (
-        math.cos(phi) * (start.real - end.real) / 2
-        + math.sin(phi) * (start.imag - end.imag) / 2
-    )
-    y1p = (
-        -math.sin(phi) * (start.real - end.real) / 2
-        + math.cos(phi) * (start.imag - end.imag) / 2
-    )
+    x1p = math.cos(phi) * (start.real - end.real) / 2 + math.sin(phi) * (start.imag - end.imag) / 2
+    y1p = -math.sin(phi) * (start.real - end.real) / 2 + math.cos(phi) * (start.imag - end.imag) / 2
 
     # Step 2: Compute (cx', cy')
     rx_sq, ry_sq = rx**2, ry**2
@@ -206,8 +208,7 @@ def arc_bbox(
 
     radical = max(
         0,
-        (rx_sq * ry_sq - rx_sq * y1p_sq - ry_sq * x1p_sq)
-        / (rx_sq * y1p_sq + ry_sq * x1p_sq),
+        (rx_sq * ry_sq - rx_sq * y1p_sq - ry_sq * x1p_sq) / (rx_sq * y1p_sq + ry_sq * x1p_sq),
     )
     coefficient = math.sqrt(radical)
     if large_arc == sweep:
@@ -236,16 +237,8 @@ def arc_bbox(
 
     for angle in extreme_angles:
         if start_angle < angle < end_angle or end_angle < angle < start_angle:
-            x = (
-                cx
-                + rx * math.cos(angle) * math.cos(phi)
-                - ry * math.sin(angle) * math.sin(phi)
-            )
-            y = (
-                cy
-                + rx * math.cos(angle) * math.sin(phi)
-                + ry * math.sin(angle) * math.cos(phi)
-            )
+            x = cx + rx * math.cos(angle) * math.cos(phi) - ry * math.sin(angle) * math.sin(phi)
+            y = cy + rx * math.cos(angle) * math.sin(phi) + ry * math.sin(angle) * math.cos(phi)
             min_x = min(min_x, x)
             min_y = min(min_y, y)
             max_x = max(max_x, x)

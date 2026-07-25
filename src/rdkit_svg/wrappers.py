@@ -135,9 +135,7 @@ class Box:
         return all(self._contains(p) for p in key)
 
 
-FILL_DEFAULTS = dict.fromkeys(
-    ("circle", "ellipse", "path", "polygon", "rect", "text"), "black"
-)
+FILL_DEFAULTS = dict.fromkeys(("circle", "ellipse", "path", "polygon", "rect", "text"), "black")
 
 
 class ElemSpan(ABC):
@@ -209,7 +207,7 @@ class ElemSpan(ABC):
     def get_bbox(self) -> BBox:
         """Get the bounding box of the element or None if failed."""
         raise NotImplementedError(
-            f"Method get_bbox not implemented for {ET.tostring(self.elem).decode('utf-8')}"  # noqa: E501
+            f"Method get_bbox not implemented for {ET.tostring(self.elem).decode('utf-8')}"
         )
 
     def get_bounds(self) -> tuple[Point | None, Point | None]:
@@ -237,11 +235,8 @@ class ElemSpan(ABC):
         """
         for key, raw_value in kwargs.items():
             # convert to int if possible
-            if isinstance(raw_value, float):
-                value = str(round(raw_value, 5))
-            else:
-                value = str(raw_value)
-            self.attr[key] = value
+            value = round(raw_value, 5) if isinstance(raw_value, float) else raw_value
+            self.attr[key] = str(value)
 
     @property
     def stroke_padding(self) -> Point:
@@ -249,9 +244,7 @@ class ElemSpan(ABC):
         if self.attr.get("stroke", "none") == "none":
             stroke_padding = 0.0
         else:
-            stroke_padding = (
-                float(self.attr.get("stroke-width", "1").removesuffix("px")) / 2
-            )
+            stroke_padding = float(self.attr.get("stroke-width", "1").removesuffix("px")) / 2
 
         return Point(stroke_padding, stroke_padding)
 

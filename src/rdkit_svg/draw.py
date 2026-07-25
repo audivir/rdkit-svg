@@ -14,13 +14,7 @@ from rdkit import Chem
 from rdkit.Chem import Mol
 from rdkit.Chem.Draw import rdMolDraw2D
 
-from rdkit_svg.utils import (
-    assure_elem,
-    hide_objects,
-    read_tree,
-    remove_whitespace,
-    to_string,
-)
+from rdkit_svg.utils import assure_elem, hide_objects, read_tree, remove_whitespace, to_string
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -56,9 +50,7 @@ def add_legend(svg: str, legend: str | None = None, line_breaks: bool = True) ->
 
 
 @lru_cache(maxsize=2048 * 8)
-def _cached_rdkit_svg(
-    canonical_smi: str, sub_img_size: tuple[int, int] = (250, 200)
-) -> str:
+def _cached_rdkit_svg(canonical_smi: str, sub_img_size: tuple[int, int] = (250, 200)) -> str:
     """Cache the SVG for a molecule."""
     mol = Chem.MolFromSmiles(canonical_smi)
     svg = draw_with_rdkit(mol, sub_img_size)
@@ -132,9 +124,7 @@ def mols_to_grid(
 
     buffer = StringIO()
 
-    pd.DataFrame(matrix).to_html(
-        buffer, border=1, escape=False, header=None, index=None
-    )
+    pd.DataFrame(matrix).to_html(buffer, border=1, escape=False, header=None, index=None)
 
     # max-width: 300px;
 
@@ -144,16 +134,12 @@ def mols_to_grid(
         "<style>"
         "table {border-collapse:collapse;}"
         "td {max-height:300px; max-width:500px;}"
-        "</style>"
+        "</style>" + "".join(templates.values()).replace('</svg><svg hidden="true">', "") + svg
         # all in one svg to avoid multiple svg tags
-        + "".join(templates.values()).replace('</svg><svg hidden="true">', "")
-        + svg
     )
 
 
-def make_svg_as_template(
-    canonical_smi: str, tree: ET.Element
-) -> tuple[ET.Element, ET.Element]:
+def make_svg_as_template(canonical_smi: str, tree: ET.Element) -> tuple[ET.Element, ET.Element]:
     """Make a copy of the SVG as a template."""
     # <svg attr.... -> <svg hidden><symbol id="CANONICAL">{content}</symbol></svg>
     orig_attrib = tree.attrib.copy()
@@ -218,9 +204,7 @@ def create_grid(
             if not all(hasattr(obj, attr) for attr in other_attrs):
                 raise ValueError(f"Object {obj} is missing attributes {other_attrs}.")
 
-            props: dict[str, str] = {
-                attr: str(getattr(obj, attr)) for attr in other_attrs
-            }
+            props: dict[str, str] = {attr: str(getattr(obj, attr)) for attr in other_attrs}
         else:
             props = {}
 
