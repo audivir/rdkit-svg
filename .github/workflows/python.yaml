@@ -28,7 +28,7 @@ jobs:
           pip install pytest --upgrade
           pip install ruff --upgrade
           pip install mypy --upgrade
-          pip install -e ".[dev]"
+          pip install -e ".[dev,numba]"
 
       - uses: pre-commit/action@v3.0.1
 
